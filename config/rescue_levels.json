@@ -1,0 +1,18 @@
+{
+  "levels": [
+    {"level": 1, "label": "1级救援等级", "priority": 3},
+    {"level": 2, "label": "2级救援等级", "priority": 2},
+    {"level": 3, "label": "3级救援等级", "priority": 1}
+  ],
+  "model_classes": [
+    {"id": 0, "name": "level1_trapped_person", "label": "废墟被困人员", "level": 1},
+    {"id": 1, "name": "level1_injured_person", "label": "伤员/受伤人员标识", "level": 1},
+    {"id": 2, "name": "level1_fire_person", "label": "火场人员标识", "level": 1},
+    {"id": 3, "name": "level2_hazard_container", "label": "危险品/泄漏容器场景", "level": 2},
+    {"id": 4, "name": "level2_flood_forest", "label": "洪涝/林地积水标识", "level": 2},
+    {"id": 5, "name": "level2_landslide", "label": "山体滑坡/陡坡救援标识", "level": 2},
+    {"id": 6, "name": "level3_damaged_building", "label": "受损建筑/裂缝建筑", "level": 3},
+    {"id": 7, "name": "level3_fire", "label": "火灾标识", "level": 3},
+    {"id": 8, "name": "level3_water", "label": "水源/供水标识", "level": 3}
+  ]
+}

@@ -1,0 +1,243 @@
+# 救援等级视觉识别模块
+
+本项目用于实现救援等级视觉识别。当前开发测试环境是 Windows，使用电脑摄像头；最终运行环境计划为 Ubuntu 18.04 + ROS。
+
+当前优先方案已经调整为：
+
+```text
+摄像头画面 -> OpenCV 模板匹配 -> 识别 9 张固定标准图 -> 映射为 1/2/3 级救援等级
+```
+
+因为现在只需要识别 9 张固定、清晰、干扰较少的图像，模板匹配比训练 YOLO 更轻、更快，也更容易在 Ubuntu 18.04 + ROS 上部署。YOLO 训练方案保留为备选：只有在角度变化大、遮挡多、光照变化严重、背景复杂时再升级。
+
+## 项目目录
+
+```text
+.
++-- README.md
++-- config
+|   +-- coco80.names
+|   +-- rescue_levels.json
+|   +-- template_rescue_levels.json
++-- models
+|   +-- yolov5s.onnx
++-- scripts
+|   +-- check_camera.py
+|   +-- run_camera.py
+|   +-- run_template_camera.py
+|   +-- ros_rescue_node.py
+|   +-- ros_template_rescue_node.py
+|   +-- smoke_test.py
++-- src
+|   +-- rescue_vision
+|       +-- camera.py
+|       +-- detector.py
+|       +-- levels.py
+|       +-- template_matcher.py
++-- templates
+    +-- README.md
+```
+
+## 9 个识别类别
+
+| 类别名 | 中文含义 | 救援等级 |
+|---|---|---:|
+| `level1_trapped_person` | 废墟被困人员 | 1 |
+| `level1_injured_person` | 伤员/受伤人员标识 | 1 |
+| `level1_fire_person` | 火场人员标识 | 1 |
+| `level2_hazard_container` | 危险品/泄漏容器场景 | 2 |
+| `level2_flood_forest` | 洪涝/林地积水标识 | 2 |
+| `level2_landslide` | 山体滑坡/陡坡救援标识 | 2 |
+| `level3_damaged_building` | 受损建筑/裂缝建筑 | 3 |
+| `level3_fire` | 火灾标识 | 3 |
+| `level3_water` | 水源/供水标识 | 3 |
+
+模板匹配映射文件：
+
+```text
+config/template_rescue_levels.json
+```
+
+YOLO 备选映射文件：
+
+```text
+config/rescue_levels.json
+```
+
+## 准备 9 张模板图片
+
+把 9 张标准图裁剪成单独图片，放到：
+
+```text
+templates
+```
+
+文件名必须和配置一致：
+
+```text
+templates/level1_trapped_person.png
+templates/level1_injured_person.png
+templates/level1_fire_person.png
+templates/level2_hazard_container.png
+templates/level2_flood_forest.png
+templates/level2_landslide.png
+templates/level3_damaged_building.png
+templates/level3_fire.png
+templates/level3_water.png
+```
+
+裁剪建议：
+
+- 只裁剪标识或目标图像本体，尽量不要带标题、页码、表格线和大面积背景。
+- 图片要清晰、正对、无遮挡。
+- 如果实际识别的是屏幕显示图，模板最好从同一套屏幕图片裁剪。
+- 如果实际识别的是打印纸，模板最好来自打印纸拍摄或扫描图。
+- 程序已做多尺度匹配，可以适应一定距离变化。
+
+## Windows 摄像头模板识别
+
+先检查摄像头：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\check_camera.py
+```
+
+运行实时模板识别：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_template_camera.py --template-dir .\templates --config .\config\template_rescue_levels.json
+```
+
+只跑一帧并输出 JSON：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_template_camera.py --template-dir .\templates --config .\config\template_rescue_levels.json --frames 1 --no-window
+```
+
+如果识别不到但画面清楚，可以降低阈值：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_template_camera.py --threshold 0.65
+```
+
+如果误识别较多，可以提高阈值：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_template_camera.py --threshold 0.82
+```
+
+光照变化明显时可尝试边缘匹配：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_template_camera.py --edges
+```
+
+输出示例：
+
+```json
+{
+  "rescue_level": {
+    "level": 2,
+    "label": "2级救援等级",
+    "matched": [
+      {
+        "name": "level2_landslide",
+        "label": "山体滑坡/陡坡救援标识",
+        "level": 2,
+        "score": 0.86
+      }
+    ]
+  }
+}
+```
+
+## 模板匹配适用范围
+
+适合：
+
+- 目标固定，只有 9 张清晰图。
+- 背景干扰较少。
+- 摄像头基本正对目标。
+- 目标不会严重变形或遮挡。
+
+可能不稳定：
+
+- 摄像头角度倾斜很大。
+- 目标被遮挡。
+- 反光、弱光或过曝严重。
+- 目标在画面里太小。
+- 背景里有很多相似图案。
+
+如果模板匹配不够稳定，优先尝试固定摄像头位置、限制识别区域、补充不同角度模板、调整阈值。仍不够时再考虑 YOLO。
+
+## ROS 部署思路
+
+Ubuntu 18.04 + ROS 端的详细环境配置见：
+
+```text
+docs/UBUNTU18_ROS_SETUP.md
+```
+
+模板匹配部署链路：
+
+```text
+相机节点 -> /camera/image_raw -> 模板匹配识别节点 -> /rescue_vision/result
+                                           -> /rescue_vision/annotated
+```
+
+已提供 Python ROS 节点模板：
+
+```text
+scripts/ros_template_rescue_node.py
+```
+
+运行示例：
+
+```bash
+rosrun your_package ros_template_rescue_node.py \
+  _template_dir:=/path/to/templates \
+  _config:=/path/to/template_rescue_levels.json \
+  _image_topic:=/camera/image_raw \
+  _threshold:=0.72
+```
+
+发布内容：
+
+- `~result`：`std_msgs/String`，JSON 格式，包含救援等级、匹配类别、分数和框位置。
+- `~annotated`：`sensor_msgs/Image`，带匹配框的调试图像。
+
+Ubuntu 18.04 + ROS Melodic 上建议尽量使用系统 OpenCV 或稳定的 Python3 OpenCV 环境。模板匹配方案不依赖 PyTorch、Ultralytics 或 GPU。
+
+## YOLO 备选方案
+
+当前 `models/yolov5s.onnx` 只是 COCO 通用测试模型，用于验证 OpenCV DNN 推理链路，不具备救援等级识别能力。
+
+如果后续必须升级到 YOLO，需要：
+
+1. 为 9 类救援标识采集真实摄像头数据。
+2. 使用 YOLO 格式标注目标框。
+3. 训练 YOLOv5 或 YOLOv8。
+4. 导出 `best.onnx`。
+5. 放到 `models/best.onnx`。
+6. 使用 `scripts/run_camera.py` 测试。
+
+YOLO 摄像头测试命令：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_camera.py --model .\models\best.onnx --classes .\config\rescue_levels.json
+```
+
+Ubuntu 18.04 上如果使用 OpenCV DNN 部署，YOLOv5 导出的 ONNX 通常比更复杂的新模型更稳，建议导出时使用 `opset=12` 和 `imgsz=640`。
+
+## 环境状态
+
+当前 Windows 测试环境已经有：
+
+- `.venv`
+- `numpy`
+- `opencv-python`
+- `models/yolov5s.onnx`
+- `scripts/check_camera.py`
+- `scripts/run_camera.py`
+
+现在项目重点是模板匹配方案，YOLO 只保留为备选路线。

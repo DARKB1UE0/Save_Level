@@ -1,0 +1,18 @@
+{
+  "levels": [
+    {"level": 1, "label": "1级救援等级", "priority": 3},
+    {"level": 2, "label": "2级救援等级", "priority": 2},
+    {"level": 3, "label": "3级救援等级", "priority": 1}
+  ],
+  "templates": [
+    {"name": "level1_trapped_person", "file": "level1_trapped_person.png", "label": "废墟被困人员", "level": 1},
+    {"name": "level1_injured_person", "file": "level1_injured_person.png", "label": "伤员/受伤人员标识", "level": 1},
+    {"name": "level1_fire_person", "file": "level1_fire_person.png", "label": "火场人员标识", "level": 1},
+    {"name": "level2_hazard_container", "file": "level2_hazard_container.png", "label": "危险品/泄漏容器场景", "level": 2},
+    {"name": "level2_flood_forest", "file": "level2_flood_forest.png", "label": "洪涝/林地积水标识", "level": 2},
+    {"name": "level2_landslide", "file": "level2_landslide.png", "label": "山体滑坡/陡坡救援标识", "level": 2},
+    {"name": "level3_damaged_building", "file": "level3_damaged_building.png", "label": "受损建筑/裂缝建筑", "level": 3},
+    {"name": "level3_fire", "file": "level3_fire.png", "label": "火灾标识", "level": 3},
+    {"name": "level3_water", "file": "level3_water.png", "label": "水源/供水标识", "level": 3}
+  ]
+}

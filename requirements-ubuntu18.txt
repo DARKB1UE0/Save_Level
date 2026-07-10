@@ -1,0 +1,3 @@
+# For a Python 3.6 runtime on Ubuntu 18.04. Prefer system OpenCV or a conda/micromamba env.
+numpy==1.19.5
+opencv-python==4.5.5.64

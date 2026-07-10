@@ -1,0 +1,44 @@
+# Python bytecode and local caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated outputs and logs
+outputs/
+*.log
+
+# Local download/build workspace
+work/
+build/
+dist/
+*.egg-info/
+
+# Large model binaries. Keep download/training instructions in docs.
+models/*.onnx
+models/*.pt
+models/*.pth
+models/*.engine
+
+# Local datasets are usually too large for Git.
+dataset_rescue/
+datasets/
+runs/
+
+# Keep documentation placeholders visible.
+!templates/README.md
+!docs/
+!docs/*.md
