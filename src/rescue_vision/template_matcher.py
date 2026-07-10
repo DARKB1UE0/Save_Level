@@ -43,7 +43,7 @@ class TemplateMatcher:
         template_dir: str | Path,
         config: dict[str, Any],
         threshold: float = 0.72,
-        scales: tuple[float, ...] = (0.55, 0.7, 0.85, 1.0, 1.15, 1.3, 1.5),
+        scales: tuple[float, ...] = (0.7, 0.85, 1.0, 1.15, 1.3),
         use_edges: bool = False,
     ) -> None:
         self.template_dir = Path(template_dir)

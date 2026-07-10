@@ -108,6 +108,85 @@ templates/level3_water.png
 .\.venv\Scripts\python.exe .\scripts\run_template_camera.py --template-dir .\templates --config .\config\template_rescue_levels.json
 ```
 
+默认摄像头分辨率为 `640x480`，并且每 2 帧做一次模板匹配以保证预览流畅。模板匹配本质上会对多张模板、多种尺度做全画面搜索，分辨率越高、尺度越多，帧率越低。
+
+如果需要更快，可以降低分辨率、减少尺度或增加跳帧：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_template_camera.py --width 320 --height 240 --scales 0.85,1.0,1.15 --match-every 3
+```
+
+如果识别距离变化很大，可以增加尺度，但帧率会下降：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_template_camera.py --scales 0.55,0.7,0.85,1.0,1.15,1.3,1.5 --match-every 1
+```
+
+如果实际识别时图像颜色会变化，优先使用边缘匹配，让程序主要看轮廓而不是颜色：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_template_camera.py --edges --threshold 0.55 --scales 0.85,1.0,1.15 --match-every 2
+```
+
+颜色变化场景的建议：
+
+- 轻微变色：默认灰度匹配通常还能工作，因为程序已经转灰度并做了亮度均衡。
+- 明显变色但轮廓不变：使用 `--edges`，阈值可先从 `0.55` 到 `0.65` 调试。
+- 同一图标有多套颜色：为同一类别准备多张模板，并在 `config/template_rescue_levels.json` 中添加多条配置。
+- 颜色和图案都会变：模板匹配会变得不稳，建议升级到 ORB/SIFT 特征匹配，或使用 ArUco/二维码辅助识别。
+
+如果颜色变化明显、轻微旋转或距离变化也存在，建议改用 ORB 特征匹配：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_orb_camera.py --template-dir .\templates --config .\config\template_rescue_levels.json
+```
+
+ORB 调参示例：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_orb_camera.py --min-good 16 --min-inliers 10 --ratio 0.78 --min-score 0.10
+```
+
+参数含义：
+
+- `--min-good`：通过初筛的匹配点数量，越低越容易识别，但误识别风险越高。
+- `--min-inliers`：通过 RANSAC 几何验证的点数量，越高越严格。
+- `--ratio`：特征匹配比例测试阈值，`0.70` 更严格，`0.80` 更宽松。
+- `--features`：ORB 特征点上限，增大可能更稳，但会更慢。
+- `--min-score`：最终得分阈值，低于该值会被丢弃，可减少少量点凑出来的误识别。
+- `--min-box-area`：匹配框占整帧面积的最小比例，可过滤很小的乱跳框。
+
+如果识别不到，可以稍微放宽：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_orb_camera.py --min-good 12 --min-inliers 8 --ratio 0.82 --min-score 0.08
+```
+
+如果误识别较多，可以收紧：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_orb_camera.py --min-good 22 --min-inliers 14 --ratio 0.72 --min-score 0.12
+```
+
+如果图像中有大色块、纹理少、特征点少，ORB 容易出现框乱跳。建议使用更稳定的过滤参数：
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\run_orb_camera.py --min-good 16 --min-inliers 10 --ratio 0.78 --min-score 0.12 --min-box-area 0.03 --max-aspect-error 0.50 --confirm-frames 3 --hold-frames 8 --debug
+```
+
+这些参数的作用：
+
+- `--max-aspect-error`：限制识别框宽高比例必须接近模板，避免错误点拼出奇怪框。
+- `--confirm-frames`：同一类别连续命中 N 次后才输出，减少单帧误识别。
+- `--hold-frames`：短时间保留上一次稳定结果，减少画面抖动。
+- `--min-box-area`：目标框太小则丢弃，避免角落里的随机小框。
+
+如果模板本身是大色块、缺少文字/边角/纹理，ORB 不是最合适的方法。可以优先尝试：
+
+- 用 `run_template_camera.py --edges` 做边缘模板匹配。
+- 重新裁剪模板，保留边框、文字、图案细节，不要只保留纯色区域。
+- 在标识图旁边增加 ArUco 或二维码，这是工程上最稳定的方案。
+
 只跑一帧并输出 JSON：
 
 ```powershell
