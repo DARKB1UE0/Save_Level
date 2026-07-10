@@ -168,25 +168,6 @@ ORB 调参示例：
 .\.venv\Scripts\python.exe .\scripts\run_orb_camera.py --min-good 22 --min-inliers 14 --ratio 0.72 --min-score 0.12
 ```
 
-如果图像中有大色块、纹理少、特征点少，ORB 容易出现框乱跳。建议使用更稳定的过滤参数：
-
-```powershell
-.\.venv\Scripts\python.exe .\scripts\run_orb_camera.py --min-good 16 --min-inliers 10 --ratio 0.78 --min-score 0.12 --min-box-area 0.03 --max-aspect-error 0.50 --confirm-frames 3 --hold-frames 8 --debug
-```
-
-这些参数的作用：
-
-- `--max-aspect-error`：限制识别框宽高比例必须接近模板，避免错误点拼出奇怪框。
-- `--confirm-frames`：同一类别连续命中 N 次后才输出，减少单帧误识别。
-- `--hold-frames`：短时间保留上一次稳定结果，减少画面抖动。
-- `--min-box-area`：目标框太小则丢弃，避免角落里的随机小框。
-
-如果模板本身是大色块、缺少文字/边角/纹理，ORB 不是最合适的方法。可以优先尝试：
-
-- 用 `run_template_camera.py --edges` 做边缘模板匹配。
-- 重新裁剪模板，保留边框、文字、图案细节，不要只保留纯色区域。
-- 在标识图旁边增加 ArUco 或二维码，这是工程上最稳定的方案。
-
 只跑一帧并输出 JSON：
 
 ```powershell
@@ -320,3 +301,10 @@ Ubuntu 18.04 上如果使用 OpenCV DNN 部署，YOLOv5 导出的 ONNX 通常比
 - `scripts/run_camera.py`
 
 现在项目重点是模板匹配方案，YOLO 只保留为备选路线。
+
+
+
+
+
+
+.\.venv\Scripts\python.exe .\scripts\run_orb_camera.py --template-dir .\templates --config .\config\template_rescue_levels.json --min-good 12 --min-inliers 8 --ratio 0.80 --min-score 0.08 --debug 可用参数
